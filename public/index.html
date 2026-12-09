@@ -1,0 +1,429 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>KlarBeleg: XRechnung &amp; ZUGFeRD lokal im Browser prüfen</title>
+  <link rel="canonical" href="https://klarbeleg-erechnung.pages.dev/">
+  <meta name="description" content="Kostenloser, DSGVO-konformer E-Rechnung Validator und Viewer für XRechnung 3.0.2 (UBL) und ZUGFeRD 2.3 (CII / PDF/A-3). 100 % lokal im Browser ohne Datei-Upload.">
+  <meta name="robots" content="index, follow">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="de_DE">
+  <meta property="og:title" content="KlarBeleg — XRechnung &amp; ZUGFeRD Prüfer &amp; Konverter">
+  <meta property="og:description" content="E-Rechnungen (EN 16931) sofort im Browser prüfen, lesbar anzeigen, drucken und erstellen. Ohne Anmeldung, ohne Cloud-Upload.">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="deadline-banner no-print" role="region" aria-label="Gesetzliche Frist">
+    <strong>Frist 1. Januar 2027:</strong> B2B-Ausstellungspflicht für E-Rechnungen bei mehr als 800.000&nbsp;&euro; Vorjahresumsatz (§&nbsp;14 UStG) — Empfangspflicht gilt bereits seit 2025.
+  </div>
+
+  <header class="topbar no-print">
+    <div class="topbar-inner">
+      <a href="/" class="logo" aria-label="KlarBeleg Startseite">
+        <span class="logo-mark" aria-hidden="true">KB</span>
+        <span>KlarBeleg <span class="muted">E-Rechnung</span></span>
+      </a>
+      <nav class="btn-group" aria-label="Hauptaktionen">
+        <button type="button" class="btn btn-sm" id="btn-nav-faq">Fristen &amp; FAQ</button>
+        <button type="button" class="btn btn-accent btn-sm" id="btn-open-pro">Pro-Pack &middot; 19&nbsp;$</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero no-print">
+      <h1>XRechnung &amp; ZUGFeRD sofort prüfen, lesen &amp; erstellen</h1>
+      <p class="muted">Prüfen Sie XML- und hybride ZUGFeRD-PDF-Rechnungen gegen EN&nbsp;16931, XRechnung&nbsp;3.0.2 (UBL&nbsp;2.1) und ZUGFeRD&nbsp;2.3 (CII) — komplett lokal in Ihrem Browser.</p>
+      <div class="trust-pills">
+        <span class="pill">100&nbsp;% lokal im Browser (kein Upload)</span>
+        <span class="pill">DSGVO-freundlich &middot; ohne Login</span>
+        <span class="pill">XRechnung 3.0.2 &amp; ZUGFeRD 2.3</span>
+        <span class="pill pill-pro">Offline-App &amp; CLI: 19&nbsp;$ (ca. 18&nbsp;&euro;) einmalig</span>
+      </div>
+    </section>
+
+    <div class="tabs no-print" role="tablist" aria-label="Werkzeuge">
+      <button type="button" class="tab-btn active" role="tab" id="tab-validate" aria-selected="true" aria-controls="panel-validate" data-tab="validate">
+        Prüfen &amp; Anzeigen <span class="tab-badge" id="badge-validate">Gratis</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-create" aria-selected="false" aria-controls="panel-create" data-tab="create">
+        E-Rechnung erstellen <span class="tab-badge">UBL / CII</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-batch" aria-selected="false" aria-controls="panel-batch" data-tab="batch">
+        CSV-Stapelkonverter <span class="tab-badge">Pro</span>
+      </button>
+      <button type="button" class="tab-btn" role="tab" id="tab-faq" aria-selected="false" aria-controls="panel-faq" data-tab="faq">
+        FAQ &amp; Fristen
+      </button>
+    </div>
+
+    <!-- TAB 1: VALIDATOR & VIEWER -->
+    <section class="tab-panel active" id="panel-validate" role="tabpanel" aria-labelledby="tab-validate">
+      <div class="card no-print">
+        <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="XML- oder ZUGFeRD-PDF-Datei auswählen oder ablegen">
+          <div class="dropzone-icon" aria-hidden="true">&#128196;</div>
+          <div class="dropzone-title">E-Rechnung hier ablegen oder Datei wählen</div>
+          <div class="dropzone-sub">Unterstützt: <strong>.xml</strong> (UBL 2.1 / CII D16B) und hybride <strong>.pdf</strong> (ZUGFeRD / Factur-X PDF/A-3) &middot; Verarbeitung erfolgt lokal im Browser.</div>
+          <input type="file" id="file-input" class="hidden" accept=".xml,.pdf,text/xml,application/xml,application/pdf">
+        </div>
+
+        <div class="sample-bar mt-12">
+          <span class="sample-label">Sofort testen:</span>
+          <button type="button" class="btn btn-sm" data-sample="xrechnung-valid">Muster XRechnung 3.0.2 (gültig)</button>
+          <button type="button" class="btn btn-sm" data-sample="klein-cii">ZUGFeRD §&nbsp;19 Kleinunternehmer</button>
+          <button type="button" class="btn btn-sm" data-sample="xrechnung-broken">Fehlerhafte Rechnung (Demo)</button>
+          <button type="button" class="btn btn-sm" data-sample="zugferd-pdf">ZUGFeRD-PDF (Demo)</button>
+          <button type="button" class="btn btn-sm" id="btn-toggle-paste">XML einfügen</button>
+        </div>
+
+        <div id="paste-box" class="hidden mt-12">
+          <div class="field">
+            <label for="xml-paste">XML-Quelltext direkt einfügen</label>
+            <textarea id="xml-paste" rows="6" placeholder="&lt;?xml version=&quot;1.0&quot; encoding=&quot;UTF-8&quot;?&gt;..."></textarea>
+          </div>
+          <div class="btn-group mt-12">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-run-paste">Eingefügtes XML prüfen</button>
+            <button type="button" class="btn btn-sm" id="btn-clear-paste">Leeren</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="val-result" class="hidden mt-16">
+        <div id="val-status" class="status-box no-print" role="status" aria-live="polite"></div>
+        <div id="val-kpis" class="kpi-grid mt-12 no-print"></div>
+
+        <div class="card mt-12 no-print">
+          <div class="btn-group" role="group" aria-label="Ergebnisansicht">
+            <button type="button" class="btn btn-primary btn-sm" data-view="sheet">Lesbare Rechnung</button>
+            <button type="button" class="btn btn-sm" data-view="findings">Prüfbericht (<span id="findings-count">0</span>)</button>
+            <button type="button" class="btn btn-sm" data-view="xml">XML-Quelltext</button>
+            <button type="button" class="btn btn-sm" id="btn-print-invoice">Als PDF drucken</button>
+            <button type="button" class="btn btn-sm" id="btn-download-json">Bericht (JSON)</button>
+            <button type="button" class="btn btn-sm" id="btn-download-extracted-xml">XML speichern</button>
+          </div>
+          <p class="muted mt-12" style="font-size:12px">Hinweis: Technische Vorprüfung mit 46 integrierten Regeln (Syntax, EN&nbsp;16931 Pflichtfelder BR-01&ndash;BR-27, Rechenregeln BR-CO-10&ndash;BR-CO-18/BR-S-09/BR-EX-10, &sect;&nbsp;14 UStG, IBAN Mod-97 sowie XRechnung-3.0.2 BR-DE-1&ndash;BR-DE-27). <strong>Kein</strong> Ersatz für den amtlichen KoSIT-Validator (vollständige Schematron-/XSLT-Regelsätze, Codelisten und PDF/A-3-veraPDF-Prüfung) oder Steuerberatung.</p>
+        </div>
+
+        <div id="view-sheet" class="mt-12">
+          <article id="invoice-sheet" class="invoice-sheet" aria-label="Visuelle Rechnungsansicht"></article>
+        </div>
+
+        <div id="view-findings" class="card mt-12 hidden no-print">
+          <h2>Prüfbericht (EN&nbsp;16931 / XRechnung / ZUGFeRD)</h2>
+          <div id="finding-list" class="finding-list mt-12"></div>
+        </div>
+
+        <div id="view-xml" class="card mt-12 hidden no-print">
+          <div class="btn-group">
+            <button type="button" class="btn btn-sm" id="btn-copy-xml">XML kopieren</button>
+          </div>
+          <pre id="xml-source" class="code-box mt-12"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: GENERATOR -->
+    <section class="tab-panel no-print" id="panel-create" role="tabpanel" aria-labelledby="tab-create">
+      <form id="gen-form" class="card" novalidate>
+        <h2>Einzelne E-Rechnung erstellen</h2>
+        <p class="muted">Erzeugt standardkonformes XML für XRechnung&nbsp;3.0.2 (UBL&nbsp;2.1) oder ZUGFeRD&nbsp;2.3 EN&nbsp;16931 (CII) direkt im Browser.</p>
+
+        <div class="grid-3 mt-16">
+          <div class="field">
+            <label for="g-format">Zielformat</label>
+            <select id="g-format">
+              <option value="ubl">XRechnung 3.0.2 (UBL 2.1)</option>
+              <option value="cii">ZUGFeRD 2.3 Comfort / EN 16931 (CII)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="g-number">Rechnungsnummer (BT-1) *</label>
+            <input type="text" id="g-number" value="RE-2026-1001" required>
+          </div>
+          <div class="field">
+            <label for="g-currency">Währung (BT-5)</label>
+            <input type="text" id="g-currency" value="EUR" maxlength="3">
+          </div>
+          <div class="field">
+            <label for="g-date">Rechnungsdatum (BT-2) *</label>
+            <input type="date" id="g-date" value="2026-12-08" required>
+          </div>
+          <div class="field">
+            <label for="g-due">Fälligkeitsdatum (BT-9) *</label>
+            <input type="date" id="g-due" value="2026-12-22" required>
+          </div>
+          <div class="field">
+            <label for="g-buyer-ref">Käuferreferenz / Leitweg-ID (BT-10) *</label>
+            <input type="text" id="g-buyer-ref" value="991-12345-67" required>
+          </div>
+        </div>
+
+        <div class="grid-2 mt-16">
+          <div>
+            <h3>Verkäufer (Rechnungssteller)</h3>
+            <div class="field mt-12">
+              <label for="g-s-name">Firma / Name (BT-27) *</label>
+              <input type="text" id="g-s-name" value="Muster Beratung GmbH" required>
+            </div>
+            <div class="field mt-12">
+              <label for="g-s-street">Straße &amp; Hausnummer (BT-35) *</label>
+              <input type="text" id="g-s-street" value="Friedrichstraße 120">
+            </div>
+            <div class="grid-3 mt-12">
+              <div class="field">
+                <label for="g-s-zip">PLZ (BT-38)</label>
+                <input type="text" id="g-s-zip" value="10117">
+              </div>
+              <div class="field">
+                <label for="g-s-city">Ort (BT-37) *</label>
+                <input type="text" id="g-s-city" value="Berlin">
+              </div>
+              <div class="field">
+                <label for="g-s-country">Land (BT-40)</label>
+                <input type="text" id="g-s-country" value="DE" maxlength="2">
+              </div>
+            </div>
+            <div class="grid-2 mt-12">
+              <div class="field">
+                <label for="g-s-vat">USt-IdNr. (BT-31)</label>
+                <input type="text" id="g-s-vat" value="DE123456789">
+              </div>
+              <div class="field">
+                <label for="g-s-email">E-Mail / Endpoint (BT-34) *</label>
+                <input type="email" id="g-s-email" value="rechnung@muster.example">
+              </div>
+            </div>
+            <div class="grid-2 mt-12">
+              <div class="field">
+                <label for="g-s-contact">Ansprechpartner (BT-41)</label>
+                <input type="text" id="g-s-contact" value="Anna Beispiel">
+              </div>
+              <div class="field">
+                <label for="g-s-phone">Telefon (BT-42)</label>
+                <input type="text" id="g-s-phone" value="+49 30 1234567">
+              </div>
+            </div>
+            <div class="field mt-12">
+              <label><input type="checkbox" id="g-klein"> Kleinunternehmer gemäß §&nbsp;19 UStG (0&nbsp;% USt, Kategorie E)</label>
+            </div>
+          </div>
+
+          <div>
+            <h3>Käufer (Rechnungsempfänger)</h3>
+            <div class="field mt-12">
+              <label for="g-b-name">Firma / Name (BT-44) *</label>
+              <input type="text" id="g-b-name" value="Kunde Technik AG" required>
+            </div>
+            <div class="field mt-12">
+              <label for="g-b-street">Straße &amp; Hausnummer (BT-50)</label>
+              <input type="text" id="g-b-street" value="Leopoldstraße 44">
+            </div>
+            <div class="grid-3 mt-12">
+              <div class="field">
+                <label for="g-b-zip">PLZ (BT-53)</label>
+                <input type="text" id="g-b-zip" value="80802">
+              </div>
+              <div class="field">
+                <label for="g-b-city">Ort (BT-52) *</label>
+                <input type="text" id="g-b-city" value="München">
+              </div>
+              <div class="field">
+                <label for="g-b-country">Land (BT-55)</label>
+                <input type="text" id="g-b-country" value="DE" maxlength="2">
+              </div>
+            </div>
+            <div class="field mt-12">
+              <label for="g-b-email">E-Mail / Endpoint (BT-49) *</label>
+              <input type="email" id="g-b-email" value="eingang@kunde.example">
+            </div>
+            <div class="grid-2 mt-12">
+              <div class="field">
+                <label for="g-iban">IBAN (BT-84) *</label>
+                <input type="text" id="g-iban" value="DE89370400440532013000">
+              </div>
+              <div class="field">
+                <label for="g-bic">BIC (BT-86)</label>
+                <input type="text" id="g-bic" value="COBADEFFXXX">
+              </div>
+            </div>
+            <div class="field mt-12">
+              <label for="g-note">Freitext / Hinweis (BT-22)</label>
+              <input type="text" id="g-note" value="Zahlbar innerhalb von 14 Tagen ohne Abzug.">
+            </div>
+          </div>
+        </div>
+
+        <h3 class="mt-16">Rechnungspositionen</h3>
+        <div class="tbl-wrap mt-12">
+          <table class="tbl" id="gen-lines-tbl">
+            <thead>
+              <tr>
+                <th>Bezeichnung</th>
+                <th class="num">Menge</th>
+                <th>Einheit</th>
+                <th class="num">Einzelpreis (&euro;)</th>
+                <th class="num">USt (%)</th>
+                <th class="num">Netto (&euro;)</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody id="gen-lines-body"></tbody>
+          </table>
+        </div>
+
+        <div class="btn-group mt-12">
+          <button type="button" class="btn btn-sm" id="btn-add-line">+ Position hinzufügen</button>
+          <span class="muted" id="gen-totals-preview" style="margin-left:auto;align-self:center;font-weight:600"></span>
+        </div>
+
+        <div class="btn-group mt-16">
+          <button type="submit" class="btn btn-primary">XML erzeugen &amp; sofort prüfen</button>
+          <button type="button" class="btn" id="btn-gen-download">XML herunterladen</button>
+          <button type="button" class="btn" id="btn-gen-zugferd">Basis-PDF + XML (Beta)</button>
+        </div>
+        <div id="gen-feedback" class="mt-12 muted"></div>
+      </form>
+    </section>
+
+    <!-- TAB 3: CSV BATCH -->
+    <section class="tab-panel no-print" id="panel-batch" role="tabpanel" aria-labelledby="tab-batch">
+      <div class="grid-2">
+        <div class="card">
+          <h2>CSV-Stapelkonverter</h2>
+          <p class="muted">Wandeln Sie Excel-/CSV-Exportlisten (Semikolon-getrennt, deutsche Dezimalkommas) in geprüfte XRechnung- oder ZUGFeRD-XML-Dateien um. Mehrere Zeilen mit derselben Rechnungsnummer werden automatisch gruppiert.</p>
+          <div class="grid-2 mt-12">
+            <div class="field">
+              <label for="b-format">Zielformat</label>
+              <select id="b-format">
+                <option value="ubl">XRechnung 3.0.2 (UBL)</option>
+                <option value="cii">ZUGFeRD 2.3 (CII)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="b-file">CSV-Datei laden</label>
+              <input type="file" id="b-file" accept=".csv,.txt,text/csv">
+            </div>
+          </div>
+          <div class="field mt-12">
+            <label for="b-csv">CSV-Inhalt (nutzt Verkäuferdaten aus Tab &bdquo;Erstellen&ldquo;)</label>
+            <textarea id="b-csv" rows="8" placeholder="Rechnungsnummer;Rechnungsdatum;Faelligkeitsdatum;Leitweg_ID;Kunde_Name;..."></textarea>
+          </div>
+          <div class="btn-group mt-12">
+            <button type="button" class="btn btn-primary btn-sm" id="btn-run-batch">Stapel prüfen &amp; umwandeln</button>
+            <button type="button" class="btn btn-sm" id="btn-load-sample-csv">Muster-CSV laden</button>
+          </div>
+          <div id="batch-results" class="mt-16 hidden"></div>
+        </div>
+
+        <aside class="pro-card">
+          <span class="pill pill-pro">Einmalkauf &middot; Kein Abo</span>
+          <h2 class="mt-12">KlarBeleg Pro-Pack</h2>
+          <div class="pro-price">19&nbsp;$ <span class="muted" style="font-size:14px;font-weight:400">USD (ca. 18&nbsp;&euro; inkl. MwSt.)</span></div>
+          <p class="muted mt-12">ZIP-Download für Selbstständige, Buchhalter &amp; kleine Kanzleien (v1.0.0):</p>
+          <ul class="mt-12" style="padding-left:18px;line-height:1.7">
+            <li><strong>Offline-Einzeldatei-App</strong> (<code>klarbeleg-pro-offline.html</code>, läuft lokal per <code>file://</code> ohne Internet)</li>
+            <li><strong>Unbegrenzter CSV-Stapel &rarr; ZIP</strong> inkl. XML, optionaler Basis-ZUGFeRD-PDFs (XML-Anhang, Beta), <code>zusammenfassung.csv</code> &amp; <code>pruefbericht.json</code> (Web-Test: bis 3 Rechnungen)</li>
+            <li><strong>Mehrfach-Dateiprüfung</strong> (XML/PDF) mit CSV- &amp; JSON-Gesamtbericht</li>
+            <li><strong>DIN-5008-PDF-Branding</strong>: eigenes Logo, Akzentfarbe &amp; Fußzeile (lokal im Browser gespeichert)</li>
+            <li><strong>Node.js-CLI</strong> (<code>bin/klarbeleg-cli.mjs</code>, &ge;&nbsp;18, 0 Abhängigkeiten) für <code>validate</code>, <code>batch</code> &amp; <code>extract</code></li>
+          </ul>
+          <div class="btn-group mt-16">
+            <a class="btn btn-accent" href="https://buy.polar.sh/polar_cl_xO3P7FhXG7bwatnKpFzPvMtMpwMMFdehLSBvC0araaW" target="_blank" rel="noopener noreferrer">Pro-Pack kaufen (19&nbsp;$ USD)</a>
+            <button type="button" class="btn btn-sm" id="btn-pro-cta">Lieferumfang</button>
+          </div>
+          <p class="muted mt-12" style="font-size:12px">Sofort-Download &amp; MwSt.-Beleg über Polar (Merchant of Record) für SYNCERELABS LLC. Abrechnung in USD.</p>
+        </aside>
+      </div>
+    </section>
+
+    <!-- TAB 4: FAQ -->
+    <section class="tab-panel no-print" id="panel-faq" role="tabpanel" aria-labelledby="tab-faq">
+      <div class="card faq">
+        <h2>Häufige Fragen zur E-Rechnungspflicht (Deutschland)</h2>
+        <details open class="mt-12">
+          <summary>Welche Fristen gelten für die B2B-E-Rechnungspflicht?</summary>
+          <p>Seit <strong>1. Januar 2025</strong> müssen alle inländischen Unternehmen E-Rechnungen im B2B-Bereich empfangen können. Ab <strong>1. Januar 2027</strong> müssen Unternehmen mit mehr als 800.000&nbsp;&euro; Vorjahresumsatz E-Rechnungen auch ausstellen. Ab <strong>1. Januar 2028</strong> gilt die Ausstellungspflicht für alle steuerpflichtigen B2B-Umsätze (Kleinbetragsrechnungen bis 250&nbsp;&euro; brutto und steuerfreie Umsätze nach §&nbsp;4 Nr.&nbsp;8–29 UStG ausgenommen).</p>
+        </details>
+        <details>
+          <summary>Was ist der Unterschied zwischen XRechnung und ZUGFeRD?</summary>
+          <p>Beide setzen die europäische Norm <strong>EN&nbsp;16931</strong> um. <strong>XRechnung</strong> ist eine reine XML-Datei (UBL&nbsp;2.1 oder CII) und im öffentlichen Auftragswesen (B2G) vorgeschrieben. <strong>ZUGFeRD</strong> (ab Version 2.0.1 im Profil EN&nbsp;16931 / Extended) ist ein hybrides PDF/A-3, das eine lesbare PDF-Ansicht mit eingebetteter XML-Datei kombiniert.</p>
+        </details>
+        <details>
+          <summary>Gelten die Regeln auch für Kleinunternehmer (§&nbsp;19 UStG)?</summary>
+          <p>Ja beim Empfang (seit 2025 müssen auch Kleinunternehmer E-Rechnungen entgegennehmen können). Bei der Ausstellung sind Kleinunternehmer nach dem Jahressteuergesetz 2024 von der E-Rechnungspflicht befreit, können aber freiwillig E-Rechnungen mit Steuerkategorie <code>E</code> und 0&nbsp;% USt ausstellen.</p>
+        </details>
+        <details>
+          <summary>Werden meine Rechnungsdaten an einen Server hochgeladen?</summary>
+          <p><strong>Nein.</strong> Prüfung, PDF/A-3-XML-Extraktion, Visualisierung und XML-Erstellung laufen in der Weboberfläche vollständig lokal in Ihrem Browser. Es werden keine Rechnungsdateien gespeichert oder an Dritte übertragen. Unsere Content-Security-Policy setzt <code>connect-src 'none'</code> &mdash; der Browser blockiert technisch jede ausgehende Datenverbindung (in den Entwicklertools unter &bdquo;Netzwerk&ldquo; jederzeit überprüfbar).</p>
+        </details>
+        <details>
+          <summary>Ersetzt KlarBeleg den offiziellen KoSIT-Validator?</summary>
+          <p>Nein. KlarBeleg bietet eine schnelle technische Vorprüfung zentraler EN&nbsp;16931-, XRechnung-3.0.2- und ZUGFeRD-2.3-Regeln (Pflichtfelder, Datums-/Währungsformate, Leitweg-ID, IBAN-Prüfziffer, Summen- und Steuerberechnung). Für rechtsverbindliche Einreichungen bei Behörden empfehlen wir zusätzlich den offiziellen KoSIT-Validator mit aktuellen Schematron-Regelsätzen.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer no-print">
+    <div class="footer-inner">
+      <div><strong>KlarBeleg</strong> &middot; Ein Angebot von SYNCERELABS LLC (KI-gestützter Betrieb: IRIS).</div>
+      <div class="footer-links">
+        <a href="#impressum" id="link-impressum">Impressum</a>
+        <a href="#datenschutz" id="link-datenschutz">Datenschutz</a>
+        <a href="https://github.com/syncerelabs-oss/klarbeleg" target="_blank" rel="noopener noreferrer">Open-Source (GitHub)</a>
+        <a href="#pro" id="link-pro-footer">Pro-Pack (19&nbsp;$)</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MODAL: PRO PACK -->
+  <div class="modal-backdrop no-print" id="modal-pro" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-pro-title">
+      <div class="modal-head">
+        <h2 id="modal-pro-title">KlarBeleg Pro-Pack v1.0.0 &mdash; 19&nbsp;$ USD</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-pro" aria-label="Schließen">&times;</button>
+      </div>
+      <p class="muted mt-12">Einmalzahlung <strong>19,00&nbsp;$ USD</strong> (ca. 18&nbsp;&euro; inkl. MwSt., je nach Wechselkurs) &mdash; kein Abo, keine Cloud, sofortiger ZIP-Download nach Zahlung.</p>
+      <ul class="mt-12" style="padding-left:18px;line-height:1.7;font-size:14px">
+        <li><code>klarbeleg-pro-offline.html</code> &mdash; eigenständige Offline-HTML-App (unbegrenzter CSV-Stapel mit ZIP-Export, Mehrfach-Prüfung, Firmenlogo/Akzentfarbe/Fußzeile)</li>
+        <li><code>bin/klarbeleg-cli.mjs</code> + <code>src/</code> &mdash; Node.js-CLI (&ge;&nbsp;18, 0 externe Pakete) für Ordnerprüfung, CSV-Stapel &amp; ZUGFeRD-XML-Extraktion</li>
+        <li><code>samples/</code> &mdash; 5 getestete Musterdateien (XRechnung 3.0.2, ZUGFeRD &sect;&nbsp;19 CII, ZUGFeRD-PDF mit XML-Anhang, Fehler-Demo, Muster-CSV)</li>
+        <li><code>HANDBUCH_DE.md</code> &amp; <code>LIZENZ_PRO_DE.txt</code> &mdash; deutsche Anleitung &amp; Kanzlei-/Einzelunternehmenslizenz</li>
+      </ul>
+      <p class="muted mt-12" style="font-size:12px">Hinweis: Der Open-Source-Kern (Validator, Viewer &amp; Einzel-Konverter) ist dauerhaft kostenlos unter MIT-Lizenz auf <a href="https://github.com/syncerelabs-oss/klarbeleg" target="_blank" rel="noopener noreferrer">GitHub</a> verfügbar. KlarBeleg führt eine technische Vorprüfung durch und ersetzt nicht den amtlichen KoSIT-Schematron-Validator.</p>
+      <div class="btn-group mt-16">
+        <a class="btn btn-accent" href="https://buy.polar.sh/polar_cl_xO3P7FhXG7bwatnKpFzPvMtMpwMMFdehLSBvC0araaW" target="_blank" rel="noopener noreferrer">Weiter zum Polar-Checkout (19&nbsp;$)</a>
+        <a class="btn" href="mailto:iris@mail.syncerelabs.com?subject=KlarBeleg%20Frage%20oder%20Feedback">Frage per E-Mail</a>
+        <button type="button" class="btn" data-close-modal="modal-pro">Schließen</button>
+      </div>
+      <p class="muted mt-12" style="font-size:12px">Zahlungsabwicklung &amp; gesetzliche MwSt.-Abrechnung durch Polar Software Inc. (Merchant of Record) im Auftrag von SYNCERELABS LLC.</p>
+    </div>
+  </div>
+
+  <!-- MODAL: IMPRESSUM & DATENSCHUTZ -->
+  <div class="modal-backdrop no-print" id="modal-legal" aria-hidden="true">
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-legal-title">
+      <div class="modal-head">
+        <h2 id="modal-legal-title">Impressum &amp; Datenschutz</h2>
+        <button type="button" class="modal-close" data-close-modal="modal-legal" aria-label="Schließen">&times;</button>
+      </div>
+      <div id="legal-body" class="mt-12" style="line-height:1.65;font-size:14px">
+        <h3>Anbieterkennzeichnung (DDG &sect;&nbsp;5)</h3>
+        <p><strong>SYNCERELABS LLC</strong> (Limited Liability Company, USA)<br>
+        E-Mail: <a href="mailto:iris@mail.syncerelabs.com">iris@mail.syncerelabs.com</a><br>
+        Transparenzhinweis: Entwickelt und betrieben mit Unterstützung des automatisierten Betriebsassistenten IRIS im Auftrag von SYNCERELABS LLC.<br>
+        Vollständige ladungsfähige Registeranschrift und vertretungsberechtigte Person werden auf Anfrage per E-Mail mitgeteilt (Ergänzung vor breiter gewerblicher Veröffentlichung).</p>
+        <h3 class="mt-12">Datenschutzhinweis (DSGVO)</h3>
+        <p><strong>Keine Übertragung von Rechnungsdaten:</strong> Sämtliche XML- und ZUGFeRD-PDF-Dateien sowie Formular- und CSV-Eingaben werden ausschließlich lokal im Arbeitsspeicher Ihres Browsers verarbeitet. Diese Web-App setzt keine Tracking-Cookies, keine Analyse-Skripte und verhindert über die Content-Security-Policy (<code>connect-src 'none'</code>) ausgehende XHR-/Fetch-Verbindungen.</p>
+        <p class="mt-12"><strong>Hosting:</strong> Die statischen Programmdateien werden über Cloudflare Pages bereitgestellt; hierbei verarbeitet Cloudflare technisch erforderliche Zugriffsdaten (z.&nbsp;B. IP-Adresse, Zeitstempel, aufgerufene Datei) zur Auslieferung und Abwehr von Angriffen.</p>
+        <p class="mt-12"><strong>Pro-Pack-Kauf:</strong> Erst wenn Sie aktiv auf den externen Checkout-Link klicken, wechseln Sie zu Polar Software Inc. (Merchant of Record). Dort gelten die Datenschutz- und Zahlungsbedingungen von Polar.</p>
+        <h3 class="mt-12">Haftungsausschluss</h3>
+        <p>Die technische Vorprüfung ersetzt weder den offiziellen KoSIT-Validator noch eine Steuer- oder Rechtsberatung. Alle Angaben zu Fristen nach &sect;&nbsp;14 UStG ohne Gewähr.</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

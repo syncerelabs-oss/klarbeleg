@@ -1,0 +1,15 @@
+{
+  "name": "klarbeleg",
+  "version": "1.0.0",
+  "description": "DSGVO-konformer XRechnung & ZUGFeRD (EN 16931) Validator, Viewer & Konverter",
+  "type": "module",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node tests/run-tests.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  },
+  "license": "MIT",
+  "homepage": "https://klarbeleg-erechnung.pages.dev"
+}

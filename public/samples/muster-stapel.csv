@@ -1,0 +1,5 @@
+Rechnungsnummer;Rechnungsdatum;Faelligkeitsdatum;Leitweg_ID;Kunde_Name;Kunde_Strasse;Kunde_PLZ;Kunde_Ort;Kunde_Land;Kunde_Email;Bezeichnung;Menge;Einheit;Einzelpreis;USt_Satz
+RE-2026-3001;08.12.2026;22.12.2026;991-10001-01;Nordbau GmbH;Hafenstrasse 5;28217;Bremen;DE;fi@nordbau.example;IT-Wartung Dezember;4;HUR;125,00;19
+RE-2026-3001;08.12.2026;22.12.2026;991-10001-01;Nordbau GmbH;Hafenstrasse 5;28217;Bremen;DE;fi@nordbau.example;Backup-Lizenz;1;LS;89,50;19
+RE-2026-3002;08.12.2026;22.12.2026;992-20002-02;RheinLogistik AG;Rheinallee 18;50679;Koeln;DE;ap@rheinlog.example;Security-Audit;2;DAY;980,00;19
+RE-2026-3003;08.12.2026;22.12.2026;993-30003-03;IsarWerk KG;Talstrasse 9;80331;Muenchen;DE;inv@isarwerk.example;Schulung E-Rechnung;3,5;HUR;140,00;19
